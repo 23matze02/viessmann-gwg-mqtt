@@ -24,7 +24,8 @@ die Adressen können aber abweichen.
 
 **Woran erkennt man GWG?** Die Regelung sendet ca. alle 1–2 s ein `0x05`. KW-Anfragen
 (`01 F7 …`) werden ignoriert, GWG-Anfragen (`01 CB <adr> <len> 04`) direkt beantwortet.
-Zum Prüfen gibt es den Test-Sketch unter `tools/optolink_gwg_test/`.
+Zum Prüfen gibt es den Test-Sketch unter `src/optolink_gwg_test/`
+(`pio run -e optolink_test -t upload`).
 
 ---
 
@@ -75,16 +76,30 @@ Hinweise:
 2. Einen eigenen Benutzer für MQTT anlegen (Einstellungen → Personen → Benutzer).
 3. Integration **MQTT** hinzufügen bzw. bestätigen.
 
-### 2. Sketch flashen
+### 2. Firmware flashen (PlatformIO)
 
-1. Arduino IDE mit ESP32-Boardpaket (Espressif) installieren.
-2. Bibliothek **PubSubClient** (Nick O'Leary) über den Bibliotheksverwalter installieren.
-3. Im Ordner `viessmann_gwg_mqtt/` die Datei `secrets.h.example` nach **`secrets.h`** kopieren
-   und WLAN-, MQTT- und OTA-Zugangsdaten eintragen.
-4. Board „DOIT ESP32 DEVKIT V1“ (oder „ESP32 Dev Module“) wählen und per USB flashen.
-5. Im Seriellen Monitor (115200 Baud) erscheinen WLAN/MQTT-Status und die gelesenen Werte.
+Das Projekt wird mit [PlatformIO](https://platformio.org/) gebaut – entweder in VS Code mit der
+PlatformIO-Erweiterung oder auf der Kommandozeile (`pio`). Boardpaket und die Bibliothek
+**PubSubClient** werden automatisch geladen.
+
+1. `include/secrets.h.example` nach **`include/secrets.h`** kopieren und WLAN-, MQTT- und
+   OTA-Zugangsdaten eintragen.
+2. ESP32 per USB anschließen und flashen:
+
+   ```bash
+   pio run -t upload
+   pio device monitor        # 115200 Baud
+   ```
+
+3. Im Seriellen Monitor erscheinen WLAN/MQTT-Status und die gelesenen Werte.
 
 In Home Assistant taucht danach automatisch ein Gerät **„Viessmann“** mit allen Sensoren auf.
+
+| Umgebung | Inhalt |
+|---|---|
+| `viessmann` (Standard) | Hauptfirmware, Upload per USB |
+| `ota` | Hauptfirmware, Upload per WLAN |
+| `optolink_test` | Test-Sketch ohne WLAN/MQTT, nur Serieller Monitor |
 
 ### 3. Dashboard (optional)
 
@@ -93,21 +108,30 @@ einfügen. Es nutzt nur Standard-Karten. Entity-IDs ggf. anpassen.
 
 ### 4. Updates per WLAN (OTA)
 
-Aus der Arduino IDE (Port „viessmann-gwg“) – oder, falls die IDE den Netzwerk-Port nicht
-richtig erkennt (z. B. Flatpak unter Linux), mit dem Skript:
-
 ```bash
-cp tools/ota_upload.conf.example tools/ota_upload.conf   # einmalig, ausfüllen
-# In der IDE: Sketch -> Kompilierte Binärdatei exportieren
-tools/ota_upload.sh
+cp platformio_local.ini.example platformio_local.ini   # einmalig: IP und OTA-Passwort eintragen
+pio run -e ota -t upload
 ```
 
-Unter Linux mit aktiver Firewall müssen mDNS (UDP 5353) und der Rückkanal (TCP, z. B. 50000)
-aus dem Heimnetz erlaubt sein, z. B. mit ufw:
+Ohne `platformio_local.ini` wird `viessmann-gwg.local` (mDNS) ohne Passwort verwendet.
+
+Unter Linux mit aktiver Firewall müssen mDNS (UDP 5353) und der Rückkanal (TCP, `--host_port`,
+z. B. 50000) aus dem Heimnetz erlaubt sein, z. B. mit ufw:
 
 ```bash
 sudo ufw allow from 192.168.178.0/24 to any port 5353 proto udp
 sudo ufw allow from 192.168.178.0/24 to any port 50000 proto tcp
+```
+
+## Projektstruktur
+
+```
+platformio.ini                 Build-Konfiguration (Umgebungen siehe oben)
+platformio_local.ini.example   Vorlage für lokale OTA-Einstellungen
+include/secrets.h.example      Vorlage für Zugangsdaten
+src/viessmann_gwg_mqtt/        Hauptfirmware
+src/optolink_gwg_test/         Test-Sketch für Lesekopf und Protokoll
+homeassistant/dashboard.yaml   Beispiel-Dashboard
 ```
 
 ---
