@@ -10,10 +10,10 @@
 
   Hardware: ESP32 (getestet: ESP-WROOM-32 DevKit V1)
             Fototransistor an GPIO26, IR-LED an GPIO27 (siehe README)
-  Arduino IDE: Board "DOIT ESP32 DEVKIT V1" bzw. "ESP32 Dev Module"
-  Bibliothek:  "PubSubClient" von Nick O'Leary
+  Build:       PlatformIO (siehe platformio.ini), Board "esp32doit-devkit-v1"
+  Bibliothek:  "PubSubClient" von Nick O'Leary (wird von PlatformIO geladen)
 
-  Zugangsdaten: secrets.h.example nach secrets.h kopieren und ausfüllen.
+  Zugangsdaten: include/secrets.h.example nach include/secrets.h kopieren und ausfüllen.
 
   Nur lesend. Quellen der Adressen:
    - openv Issue #724 (Vitodens 300 WB3, GWG_VBEM 2053)
@@ -25,6 +25,7 @@
   Lizenz: MIT (siehe LICENSE)
 */
 
+#include <Arduino.h>
 #include <WiFi.h>
 #include <PubSubClient.h>
 #include <ArduinoOTA.h>

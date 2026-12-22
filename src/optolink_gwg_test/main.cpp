@@ -7,7 +7,11 @@
 
   GWG: 4800 Baud 8E2, Anfrage  01 <Typ> <Adresse> <Anzahl> 04
        Typ 0xCB = Datenpunkt lesen, 0xC7 = Geräteidentifikation
+
+  Flashen: pio run -e optolink_test -t upload && pio device monitor
 */
+
+#include <Arduino.h>
 
 #define OPTO_RX 26   // Fototransistor
 #define OPTO_TX 27   // IR-LED

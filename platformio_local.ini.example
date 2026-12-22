@@ -1,0 +1,10 @@
+; Nach platformio_local.ini kopieren und anpassen (wird nicht ins Repo hochgeladen).
+; Ergänzt bzw. überschreibt Einstellungen aus platformio.ini.
+
+[env:ota]
+upload_port = 192.168.178.XX          ; IP des ESP32 (oder viessmann-gwg.local)
+upload_flags =
+    --port=3232
+    --auth=ota_passwort               ; wie OTA_PASSWORD in include/secrets.h
+    --host_port=50000                 ; fester Port für den Rückkanal (Firewall)
+;   --host_ip=192.168.178.YY          ; IP dieses Rechners, falls nötig

@@ -1,12 +1,9 @@
 # Zugangsdaten
-secrets.h
-tools/ota_upload.conf
+include/secrets.h
+platformio_local.ini
 
-# Arduino-Build-Ausgaben
-build/
-*.bin
-*.elf
-*.map
+# PlatformIO
+.pio/
 
 # Editor / System
 .vscode/
