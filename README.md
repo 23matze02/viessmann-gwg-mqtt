@@ -146,7 +146,7 @@ Anfragen auf Stufen, mit Vorrang von oben nach unten:
 | schnell | 5 s | Brennerzustand (0x9E) → *Brenner an*, *Brennerstarts*, *Brennerlaufzeit* |
 | Programm | 30 s | Betriebsprogramm (0x51) |
 | mittel | 30 s | Temperaturen, Status |
-| langsam | 15 min | Einstellungen, Geräte-ID, Pumpengrenzen, Laufzeit-Rohwerte |
+| langsam | 15 min | Einstellungen, Geräte-ID, Pumpengrenzen |
 
 Brennerstarts und -laufzeit werden im ESP gezählt und alle 15 min im Flash gesichert.
 
@@ -172,14 +172,13 @@ Typ `CB` = lesen, `C7` = Geräteidentifikation, `AE` = EEPROM lesen.
 | CB | 64 | 1 | Heizkennlinie Niveau | signed, K | bestätigt |
 | CB | 65 | 1 | Heizkennlinie Neigung | × 0,1 | bestätigt |
 | CB | 9E | 1 | Brennermodulation | roh, 16 = aus | „> 16 = Brenner an“ passt zum Verlauf |
-| CB | 22 | 1 | Brennerstatus | roh, Bit 0: 1 = Warmwasser | teilweise |
+| CB | 22 | 1 | **Brennerstatus** | Bitfeld, siehe unten | eigene Beobachtung |
 | CB | 3D | 1 | **Betriebsphase** | siehe unten | eigene Beobachtung |
 | CB | 51 | 1 | **Betriebsprogramm** | siehe unten | eigener Test |
 | CB | 3F | 1 | Fehlercode | roh | ungeprüft |
 | CB | 01 | 1 | Umschaltventil | roh | ungeprüft |
 | CB | B0 | 1 | Heizkreispumpe Drehzahl Soll | % | unbestätigt |
 | CB | 37 / A2 / A1 | 1 | Pumpe max / min / Absenkung | % | Quelle: ESPHome-Beispiel |
-| CB / AE | 17 | 4 | Brennerlaufzeit (?) | roh, 4 Byte | **unklar**, siehe openv #690 |
 
 ### Betriebsprogramm (0x51)
 
@@ -205,6 +204,30 @@ Aus dem Verlauf über mehrere Tage, abgeglichen mit Kessel-Soll und Warmwasser:
 | 2 | Heizbetrieb – normal und reduziert werden nicht unterschieden |
 | 4 | ca. 4 min nach jeder Speicherladung – vermutlich Nachlauf / kein Bedarf |
 | 5 | einmalig gesehen, unklar |
+
+### Brennerstatus (0x22)
+
+Bitfeld, aus dem Verlauf abgeglichen mit Brennermodulation (0x9E) und Betriebsphase (0x3D):
+
+| Bit | Wert | Bedeutung | Home Assistant |
+|---|---|---|---|
+| 0 | 1 | Warmwasserbereitung | `binary_sensor.viessmann_warmwasserbereitung_aktiv` |
+| 1 | 2 | Brenner an | `binary_sensor.viessmann_brenner_an_status_bit` |
+| 2 | 4 | einmal gesehen, unklar | – |
+| 4 | 16 | Nachlauf nach Speicherladung | `binary_sensor.viessmann_nachlauf` |
+
+Beobachtete Werte: 0 / 2 Heizen (Brenner aus / an), 1 / 3 Warmwasser (Brenner aus / an),
+17 / 19 Nachlauf (Brenner aus / an), einmal 5.
+
+### Brennerlaufzeit
+
+- `CB 0x17` (4 Byte) ist **keine** Brennerlaufzeit: Die Antwort ist immer `xx 67 10 04`,
+  nur das erste Byte ändert sich.
+- `AE 0x17` (EEPROM, 4 Byte) liefert keine Antwort.
+- Das Standard-Bedienteil hat keinen Betriebsstundenzähler; den gibt es nur mit Comfortrol
+  (Codieradressen 049/050).
+
+Brennerstarts und -laufzeit werden deshalb im ESP aus 0x9E gezählt (siehe *Abfrage*).
 
 ---
 

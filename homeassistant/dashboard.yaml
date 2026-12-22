@@ -116,6 +116,8 @@ views:
                 name: Brenner
               - entity: binary_sensor.viessmann_warmwasserbereitung_aktiv
                 name: Warmwasser
+              - entity: binary_sensor.viessmann_nachlauf
+                name: Nachlauf
 
       # ---------------- Einstellungen & Diagnose ----------------
       - type: grid
@@ -158,10 +160,6 @@ views:
               - entity: sensor.viessmann_heizkreispumpe_drehzahl_absenkung
                 name: Pumpe Absenkung
               - type: divider
-              - entity: sensor.viessmann_brennerlaufzeit_roh_cb
-                name: Laufzeit roh (CB)
-              - entity: sensor.viessmann_brennerlaufzeit_roh_eeprom
-                name: Laufzeit roh (EEPROM)
               - entity: sensor.viessmann_gerate_id
                 name: Geräte-ID
               - entity: sensor.viessmann_firmwareversion

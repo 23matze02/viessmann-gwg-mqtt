@@ -6,7 +6,7 @@
     schnell  alle  5 s : Brennerzustand (0x9E) -> Brenner an, Starts, Laufzeit
     Programm alle 30 s : Betriebsprogramm (0x51, Programmwahlschalter)
     mittel   alle 30 s : Temperaturen und Statuswerte
-    langsam  alle 15 min: Einstellungen, Geräte-ID, Firmware, Pumpengrenzen, Laufzeit-Rohwerte
+    langsam  alle 15 min: Einstellungen, Geräte-ID, Firmware, Pumpengrenzen
 
   Hardware: ESP32 (getestet: ESP-WROOM-32 DevKit V1)
             Fototransistor an GPIO26, IR-LED an GPIO27 (siehe README)
@@ -103,8 +103,10 @@ const Datapoint DPS[] = {
   {SLOW, T_READ, 0x37, 1, K_NUM, "pumpe_drehzahl_max",    "Heizkreispumpe Drehzahl max",  "%", "",           1.0f, false, 0},
   {SLOW, T_READ, 0xA2, 1, K_NUM, "pumpe_drehzahl_min",    "Heizkreispumpe Drehzahl min",  "%", "",           1.0f, false, 0},
   {SLOW, T_READ, 0xA1, 1, K_NUM, "pumpe_drehzahl_absenk", "Heizkreispumpe Drehzahl Absenkung", "%", "",      1.0f, false, 0},
-  {SLOW, T_READ,   0x17, 4, K_U32, "brennerlaufzeit_roh_cb", "Brennerlaufzeit (roh, CB) (?)", "", "",       1.0f, false, 0},
-  {SLOW, T_EEPROM, 0x17, 4, K_U32, "brennerlaufzeit_roh_ae", "Brennerlaufzeit (roh, EEPROM) (?)", "", "",   1.0f, false, 0},
+  // Adresse 0x17 bewusst nicht abgefragt:
+  //  - CB 0x17 (4 Byte) ist keine Brennerlaufzeit (Antwort immer xx 67 10 04, nur xx ändert sich)
+  //  - AE 0x17 (4 Byte) liefert keine Antwort
+  // Die Brennerlaufzeit wird stattdessen im ESP gezählt (siehe handleFastSample).
 };
 const uint8_t NUM_DPS = sizeof(DPS) / sizeof(DPS[0]);
 
@@ -245,11 +247,26 @@ void sendDiscovery() {
     publishConfig("binary_sensor", "brenner_an", p);
   }
   {
+    String p = baseJson("brenner_status", "Brenner an (Status-Bit)");
+    p += "\"device_class\":\"heat\",";
+    p += deviceJson() + "}";
+    publishConfig("binary_sensor", "brenner_status", p);
+  }
+  {
+    String p = baseJson("nachlauf", "Nachlauf");
+    p += "\"device_class\":\"running\",";
+    p += deviceJson() + "}";
+    publishConfig("binary_sensor", "nachlauf", p);
+  }
+  {
     String p = baseJson("warmwasserbereitung", "Warmwasserbereitung aktiv");
     p += "\"device_class\":\"heat\",";
     p += deviceJson() + "}";
     publishConfig("binary_sensor", "warmwasserbereitung", p);
   }
+  // entfernte Sensoren: leere retained Config -> Home Assistant löscht die Entität
+  publishConfig("sensor", "brennerlaufzeit_roh_cb", "");
+  publishConfig("sensor", "brennerlaufzeit_roh_ae", "");
   Serial.println("Home-Assistant-Discovery gesendet");
 }
 
@@ -310,8 +327,15 @@ void publishValue(const Datapoint& d, const uint8_t* buf) {
   for (uint8_t i = 0; i < d.len; i++) Serial.printf("%02X ", buf[i]);
   Serial.println(")");
 
+  // Brennerstatus (0x22), Bitfeld (eigene Beobachtung, Dez. 2026):
+  //   Bit 0 = Warmwasserbereitung
+  //   Bit 1 = Brenner an
+  //   Bit 4 = Nachlauf nach Speicherladung
+  //   Bit 2 = einmal gesehen, unklar
   if (d.type == T_READ && d.addr == 0x22) {
     publishRaw("warmwasserbereitung", (buf[0] & 0x01) ? "ON" : "OFF");
+    publishRaw("brenner_status",      (buf[0] & 0x02) ? "ON" : "OFF");
+    publishRaw("nachlauf",            (buf[0] & 0x10) ? "ON" : "OFF");
   }
   if (d.type == T_READ && d.addr == 0x3D) {
     char txt[40];
@@ -459,7 +483,7 @@ void handleOptolink() {
 void setup() {
   Serial.begin(115200);
   delay(300);
-  Serial.println("\nViessmann GWG -> MQTT (v6)");
+  Serial.println("\nViessmann GWG -> MQTT (v7)");
 
   prefs.begin("viessmann", false);
   burnerStarts = prefs.getUInt("starts", 0);
