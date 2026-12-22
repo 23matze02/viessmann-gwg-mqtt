@@ -10,3 +10,4 @@ platformio_local.ini
 .idea/
 *.swp
 .DS_Store
+claude.local.md
