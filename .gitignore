@@ -1,0 +1,15 @@
+# Zugangsdaten
+secrets.h
+tools/ota_upload.conf
+
+# Arduino-Build-Ausgaben
+build/
+*.bin
+*.elf
+*.map
+
+# Editor / System
+.vscode/
+.idea/
+*.swp
+.DS_Store

@@ -1,0 +1,168 @@
+# Home-Assistant-Dashboard: Viessmann Vitodens 200 WB2 (GWG / MQTT) – passend zu viessmann_gwg_mqtt.ino
+# Einfügen: Einstellungen -> Dashboards -> "Dashboard hinzufügen" -> "Neues Dashboard von Grund auf"
+#           öffnen -> Stift (Bearbeiten) -> ⋮ -> "Raw-Konfigurationseditor" -> alles ersetzen -> Speichern
+# Nur Standard-Karten, kein HACS nötig.
+# Entity-IDs ggf. anpassen (Einstellungen -> Geräte & Dienste -> MQTT -> Gerät "Viessmann").
+
+title: Heizung
+views:
+  - title: Heizung
+    path: heizung
+    icon: mdi:fire
+    type: sections
+    max_columns: 3
+    sections:
+
+      # ---------------- Status ----------------
+      - type: grid
+        cards:
+          - type: heading
+            heading: Status
+            icon: mdi:radiator
+          - type: tile
+            entity: binary_sensor.viessmann_brenner_an
+            name: Brenner
+            color: deep-orange
+          - type: tile
+            entity: binary_sensor.viessmann_warmwasserbereitung_aktiv
+            name: Warmwasser wird bereitet
+            color: blue
+          - type: tile
+            entity: sensor.viessmann_betriebsprogramm
+            name: Programm
+            icon: mdi:knob
+          - type: tile
+            entity: sensor.viessmann_betriebsphase
+            name: Phase
+            icon: mdi:state-machine
+          - type: tile
+            entity: sensor.viessmann_fehlercode
+            name: Fehlercode
+            icon: mdi:alert-circle-outline
+          - type: tile
+            entity: sensor.viessmann_aussentemperatur
+            name: Außen
+            icon: mdi:thermometer
+          - type: gauge
+            entity: sensor.viessmann_kesseltemperatur
+            name: Kessel
+            min: 0
+            max: 90
+            needle: true
+            severity:
+              green: 0
+              yellow: 65
+              red: 80
+            grid_options:
+              columns: 6
+          - type: gauge
+            entity: sensor.viessmann_warmwassertemperatur
+            name: Warmwasser
+            min: 0
+            max: 70
+            needle: true
+            severity:
+              red: 0
+              yellow: 40
+              green: 48
+            grid_options:
+              columns: 6
+
+      # ---------------- Temperaturen ----------------
+      - type: grid
+        cards:
+          - type: heading
+            heading: Temperaturen
+            icon: mdi:thermometer-lines
+          - type: entities
+            state_color: true
+            entities:
+              - entity: sensor.viessmann_aussentemperatur
+                name: Außentemperatur
+              - type: divider
+              - entity: sensor.viessmann_kesseltemperatur
+                name: Kessel Ist
+              - entity: sensor.viessmann_kesseltemperatur_soll
+                name: Kessel Soll
+              - entity: sensor.viessmann_vorlauftemperatur_soll
+                name: Vorlauf Soll
+              - type: divider
+              - entity: sensor.viessmann_warmwassertemperatur
+                name: Warmwasser Ist
+              - entity: sensor.viessmann_warmwassertemperatur_soll
+                name: Warmwasser Soll
+          - type: history-graph
+            title: Letzte 24 Stunden
+            hours_to_show: 24
+            entities:
+              - entity: sensor.viessmann_kesseltemperatur
+                name: Kessel
+              - entity: sensor.viessmann_warmwassertemperatur
+                name: Warmwasser
+              - entity: sensor.viessmann_aussentemperatur
+                name: Außen
+          - type: entities
+            title: Brenner
+            entities:
+              - entity: sensor.viessmann_brennerstarts
+                name: Starts (gesamt)
+              - entity: sensor.viessmann_brennerlaufzeit
+                name: Laufzeit (gesamt)
+          - type: history-graph
+            title: Brenner & Warmwasser (24 h)
+            hours_to_show: 24
+            entities:
+              - entity: binary_sensor.viessmann_brenner_an
+                name: Brenner
+              - entity: binary_sensor.viessmann_warmwasserbereitung_aktiv
+                name: Warmwasser
+
+      # ---------------- Einstellungen & Diagnose ----------------
+      - type: grid
+        cards:
+          - type: heading
+            heading: Einstellungen
+            icon: mdi:tune
+          - type: entities
+            entities:
+              - entity: sensor.viessmann_raumtemperatur_tag_soll
+                name: Raum Tag (Soll)
+              - entity: sensor.viessmann_raumtemperatur_nacht_soll
+                name: Raum Nacht (Soll)
+              - entity: sensor.viessmann_heizkennlinie_neigung
+                name: Kennlinie Neigung
+              - entity: sensor.viessmann_heizkennlinie_niveau
+                name: Kennlinie Niveau
+          - type: heading
+            heading: Diagnose (Rohwerte)
+            icon: mdi:wrench
+          - type: entities
+            entities:
+              - entity: sensor.viessmann_brennermodulation_roh_16_aus
+                name: Brennermodulation
+              - entity: sensor.viessmann_brennerstatus_roh
+                name: Brennerstatus
+              - entity: sensor.viessmann_betriebsphase_roh
+                name: Betriebsphase (roh)
+              - entity: sensor.viessmann_betriebsprogramm_roh
+                name: Betriebsprogramm (roh)
+              - entity: sensor.viessmann_umschaltventil_roh
+                name: Umschaltventil
+              - type: divider
+              - entity: sensor.viessmann_heizkreispumpe_drehzahl_soll
+                name: Pumpe Drehzahl Soll
+              - entity: sensor.viessmann_heizkreispumpe_drehzahl_min
+                name: Pumpe min
+              - entity: sensor.viessmann_heizkreispumpe_drehzahl_max
+                name: Pumpe max
+              - entity: sensor.viessmann_heizkreispumpe_drehzahl_absenkung
+                name: Pumpe Absenkung
+              - type: divider
+              - entity: sensor.viessmann_brennerlaufzeit_roh_cb
+                name: Laufzeit roh (CB)
+              - entity: sensor.viessmann_brennerlaufzeit_roh_eeprom
+                name: Laufzeit roh (EEPROM)
+              - entity: sensor.viessmann_gerate_id
+                name: Geräte-ID
+              - entity: sensor.viessmann_firmwareversion
+                name: Firmware

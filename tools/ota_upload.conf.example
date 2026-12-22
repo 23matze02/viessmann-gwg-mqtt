@@ -1,0 +1,5 @@
+# Nach ota_upload.conf kopieren und anpassen (wird nicht ins Repo hochgeladen)
+ESP_IP=192.168.178.XX       # IP des ESP32
+HOST_IP=192.168.178.YY      # IP deines Rechners
+HOST_PORT=50000             # Port, auf dem dein Rechner die Firmware ausliefert
+OTA_PASSWORD=ota_passwort   # wie in secrets.h (bzw. wie auf dem ESP gerade aktiv)
