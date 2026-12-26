@@ -114,6 +114,8 @@ views:
             entities:
               - entity: binary_sensor.viessmann_brenner_an
                 name: Brenner
+              - entity: binary_sensor.viessmann_brenner_an_status_bit
+                name: Brenner (Status-Bit)
               - entity: binary_sensor.viessmann_warmwasserbereitung_aktiv
                 name: Warmwasser
               - entity: binary_sensor.viessmann_nachlauf
