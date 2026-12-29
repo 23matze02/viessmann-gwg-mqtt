@@ -2,6 +2,7 @@
 # Einfügen: Einstellungen -> Dashboards -> "Dashboard hinzufügen" -> "Neues Dashboard von Grund auf"
 #           öffnen -> Stift (Bearbeiten) -> ⋮ -> "Raw-Konfigurationseditor" -> alles ersetzen -> Speichern
 # Nur Standard-Karten, kein HACS nötig.
+# Abschnitt "Auswertung" braucht das Package heizung_auswertung.yaml.
 # Entity-IDs ggf. anpassen (Einstellungen -> Geräte & Dienste -> MQTT -> Gerät "Viessmann").
 
 title: Heizung
@@ -10,7 +11,7 @@ views:
     path: heizung
     icon: mdi:fire
     type: sections
-    max_columns: 3
+    max_columns: 4
     sections:
 
       # ---------------- Status ----------------
@@ -114,8 +115,6 @@ views:
             entities:
               - entity: binary_sensor.viessmann_brenner_an
                 name: Brenner
-              - entity: binary_sensor.viessmann_brenner_an_status_bit
-                name: Brenner (Status-Bit)
               - entity: binary_sensor.viessmann_warmwasserbereitung_aktiv
                 name: Warmwasser
               - entity: binary_sensor.viessmann_nachlauf
@@ -166,3 +165,58 @@ views:
                 name: Geräte-ID
               - entity: sensor.viessmann_firmwareversion
                 name: Firmware
+
+      # ---------------- Auswertung (Package heizung_auswertung.yaml) ----------------
+      - type: grid
+        cards:
+          - type: heading
+            heading: Auswertung
+            icon: mdi:chart-line
+          - type: entities
+            title: Heute bisher
+            entities:
+              - entity: sensor.gas_heute
+                name: Gas
+              - entity: sensor.brennerstunden_heute
+                name: Brennerstunden
+              - entity: sensor.brennerstarts_heute
+                name: Brennerstarts
+              - entity: sensor.aussentemperatur_mittel_24h
+                name: Außentemperatur (Mittel 24 h)
+          - type: entities
+            title: Gestern (berechnet um 23:59)
+            entities:
+              - entity: sensor.heizgradtag
+                name: Heizgradtag
+              - entity: sensor.gas_pro_heizgradtag
+                name: Gas pro Heizgradtag
+              - entity: sensor.brennerstunden_pro_heizgradtag
+                name: Brennerstunden pro Heizgradtag
+              - entity: sensor.brennerstarts_pro_tag
+                name: Brennerstarts
+              - entity: sensor.laufzeit_pro_brennerstart
+                name: Laufzeit pro Start
+          - type: statistics-graph
+            title: Verbrauch wetterbereinigt (30 Tage)
+            period: day
+            days_to_show: 30
+            chart_type: line
+            stat_types:
+              - mean
+            entities:
+              - entity: sensor.brennerstunden_pro_heizgradtag
+                name: Brennerstunden / Heizgradtag
+              - entity: sensor.gas_pro_heizgradtag
+                name: Gas / Heizgradtag
+          - type: statistics-graph
+            title: Takten (30 Tage)
+            period: day
+            days_to_show: 30
+            chart_type: line
+            stat_types:
+              - mean
+            entities:
+              - entity: sensor.brennerstarts_pro_tag
+                name: Starts pro Tag
+              - entity: sensor.laufzeit_pro_brennerstart
+                name: Laufzeit pro Start

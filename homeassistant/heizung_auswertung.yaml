@@ -1,0 +1,99 @@
+# Home Assistant Package: Heizungsauswertung pro Tag (wetterbereinigt)
+# Ablage: <config>/packages/heizung_auswertung.yaml
+#
+# Liefert jeden Abend um 23:59 die Tageswerte:
+#   - Heizgradtag (20 °C minus mittlere Außentemperatur)
+#   - Gas pro Heizgradtag            -> wetterbereinigter Gasverbrauch (inkl. Herd!)
+#   - Brennerstunden pro Heizgradtag -> wetterbereinigt, nur Heizung (ohne Herd)
+#   - Brennerstarts und mittlere Laufzeit pro Start
+# An sehr milden Tagen (Heizgradtag < 3) bleiben die Verhältniswerte leer,
+# weil sie dort stark streuen.
+
+# ---------- Tageszähler (setzen sich um 00:00 zurück) ----------
+utility_meter:
+  gas_heute:
+    name: "Gas heute"
+    unique_id: heizung_gas_heute
+    source: sensor.keller_watermeter_d1_mini_gas_menge
+    cycle: daily
+  brennerstunden_heute:
+    name: "Brennerstunden heute"
+    unique_id: heizung_brennerstunden_heute
+    source: sensor.viessmann_brennerlaufzeit
+    cycle: daily
+  brennerstarts_heute:
+    name: "Brennerstarts heute"
+    unique_id: heizung_brennerstarts_heute
+    source: sensor.viessmann_brennerstarts
+    cycle: daily
+
+# ---------- Mittlere Außentemperatur der letzten 24 Stunden (zeitgewichtet) ----------
+sensor:
+  - platform: statistics
+    name: "Außentemperatur Mittel 24h"
+    unique_id: heizung_aussentemperatur_mittel_24h
+    entity_id: sensor.viessmann_aussentemperatur
+    state_characteristic: average_step
+    max_age:
+      hours: 24
+    sampling_size: 5000
+    precision: 1
+
+# ---------- Tageswerte, berechnet kurz vor Mitternacht ----------
+template:
+  - triggers:
+      - trigger: time
+        at: "23:59:00"
+    sensor:
+      - name: "Heizgradtag"
+        unique_id: heizung_heizgradtag
+        unit_of_measurement: "Kd"
+        state_class: measurement
+        icon: mdi:thermometer-minus
+        state: >
+          {% set t = states('sensor.aussentemperatur_mittel_24h') | float(none) %}
+          {{ ([20 - t, 0] | max) | round(1) if t is not none else none }}
+
+      - name: "Gas pro Heizgradtag"
+        unique_id: heizung_gas_pro_heizgradtag
+        unit_of_measurement: "m³/Kd"
+        state_class: measurement
+        icon: mdi:fire
+        state: >
+          {% set t = states('sensor.aussentemperatur_mittel_24h') | float(none) %}
+          {% set gas = states('sensor.gas_heute') | float(none) %}
+          {% if t is none or gas is none %}{{ none }}
+          {% else %}
+            {% set hgt = [20 - t, 0] | max %}
+            {{ (gas / hgt) | round(3) if hgt >= 3 else none }}
+          {% endif %}
+
+      - name: "Brennerstunden pro Heizgradtag"
+        unique_id: heizung_brennerstunden_pro_heizgradtag
+        unit_of_measurement: "h/Kd"
+        state_class: measurement
+        icon: mdi:timer-outline
+        state: >
+          {% set t = states('sensor.aussentemperatur_mittel_24h') | float(none) %}
+          {% set h = states('sensor.brennerstunden_heute') | float(none) %}
+          {% if t is none or h is none %}{{ none }}
+          {% else %}
+            {% set hgt = [20 - t, 0] | max %}
+            {{ (h / hgt) | round(3) if hgt >= 3 else none }}
+          {% endif %}
+
+      - name: "Brennerstarts pro Tag"
+        unique_id: heizung_brennerstarts_pro_tag
+        state_class: measurement
+        icon: mdi:counter
+        state: "{{ states('sensor.brennerstarts_heute') | int(none) }}"
+
+      - name: "Laufzeit pro Brennerstart"
+        unique_id: heizung_laufzeit_pro_start
+        unit_of_measurement: "min"
+        state_class: measurement
+        icon: mdi:timer-play-outline
+        state: >
+          {% set h = states('sensor.brennerstunden_heute') | float(none) %}
+          {% set n = states('sensor.brennerstarts_heute') | float(0) %}
+          {{ (h * 60 / n) | round(1) if h is not none and n > 0 else none }}
